@@ -1,3 +1,4 @@
+
 name: Update GitHub Activity
 
 on:
@@ -14,14 +15,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Get latest public push
         env:
           USERNAME: ${{ github.repository_owner }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -L \
+          set -euo pipefail
+
+          curl --fail --silent --show-error --location \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $TOKEN" \
             "https://api.github.com/users/$USERNAME/events/public?per_page=100" \
@@ -31,6 +34,8 @@ jobs:
         env:
           USERNAME: ${{ github.repository_owner }}
         run: |
+          set -euo pipefail
+
           python3 <<'PY'
           import json
           import os
@@ -39,7 +44,11 @@ jobs:
           from zoneinfo import ZoneInfo
 
           USERNAME = os.environ["USERNAME"]
+
           events = json.loads(Path("events.json").read_text())
+
+          if not isinstance(events, list):
+              raise ValueError(f"Expected event list, got: {events}")
 
           push = next(
               (e for e in events if e.get("type") == "PushEvent"),
@@ -53,23 +62,21 @@ jobs:
                   push["created_at"].replace("Z", "+00:00")
               ).astimezone(
                   ZoneInfo("Asia/Kolkata")
-              ).strftime(
-                  "%d %B %Y, %I:%M %p"
-              )
+              ).strftime("%d %B %Y, %I:%M %p")
 
               commits = push.get("payload", {}).get("commits", [])
 
               if commits:
-                  commit = commits[-1]["message"].split("\n")[0]
+                  commit = commits[-1].get("message", "Latest push").split("\n")[0]
               else:
                   commit = "Latest push"
 
               sha = push.get("payload", {}).get("head", "")
 
-              if sha:
-                  url = f"https://github.com/{repo}/commit/{sha}"
-              else:
-                  url = f"https://github.com/{repo}"
+              url = (
+                  f"https://github.com/{repo}/commit/{sha}"
+                  if sha else f"https://github.com/{repo}"
+              )
 
               activity = "Public Push / Commit"
 
@@ -78,7 +85,6 @@ jobs:
               date = "—"
               commit = "—"
               url = f"https://github.com/{USERNAME}"
-
               activity = "No recent public push activity"
 
           output = f"""<!-- ACTIVITY_START -->
@@ -100,25 +106,27 @@ jobs:
 
           <!-- ACTIVITY_END -->"""
 
-          readme = Path("README.md").read_text()
+          readme_path = Path("README.md")
+          readme = readme_path.read_text()
 
           start = "<!-- ACTIVITY_START -->"
           end = "<!-- ACTIVITY_END -->"
 
-          if start in readme and end in readme:
-              before = readme.split(start)[0]
-              after = readme.split(end, 1)[1]
+          if start not in readme or end not in readme:
+              raise ValueError("Activity markers not found in README.md")
 
-              Path("README.md").write_text(
-                  before + output + after
-              )
-          else:
-              print("Activity markers not found.")
+          before = readme.split(start, 1)[0]
+          after = readme.split(end, 1)[1]
 
+          readme_path.write_text(before + output + after)
+
+          print("GitHub activity updated successfully!")
           PY
 
       - name: Commit changes
         run: |
+          set -euo pipefail
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
