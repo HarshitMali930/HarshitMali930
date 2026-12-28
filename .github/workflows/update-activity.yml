@@ -14,10 +14,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v5
 
-      - name: Get latest public push
+      - name: Get Latest Public Push
         env:
           USERNAME: ${{ github.repository_owner }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -30,7 +30,7 @@ jobs:
             "https://api.github.com/users/$USERNAME/events/public?per_page=100" \
             -o events.json
 
-      - name: Update activity
+      - name: Update GitHub Activity
         env:
           USERNAME: ${{ github.repository_owner }}
         run: |
@@ -48,7 +48,7 @@ jobs:
           events = json.loads(Path("events.json").read_text())
 
           if not isinstance(events, list):
-              raise ValueError(f"Expected event list, got: {events}")
+              raise ValueError("Invalid GitHub API response")
 
           push = next(
               (e for e in events if e.get("type") == "PushEvent"),
@@ -67,16 +67,18 @@ jobs:
               commits = push.get("payload", {}).get("commits", [])
 
               if commits:
-                  commit = commits[-1].get("message", "Latest push").split("\n")[0]
+                  commit = commits[-1].get(
+                      "message", "Latest push"
+                  ).split("\n")[0]
               else:
                   commit = "Latest push"
 
               sha = push.get("payload", {}).get("head", "")
 
-              url = (
-                  f"https://github.com/{repo}/commit/{sha}"
-                  if sha else f"https://github.com/{repo}"
-              )
+              if sha:
+                  url = f"https://github.com/{repo}/commit/{sha}"
+              else:
+                  url = f"https://github.com/{repo}"
 
               activity = "Public Push / Commit"
 
@@ -107,6 +109,10 @@ jobs:
           <!-- ACTIVITY_END -->"""
 
           readme_path = Path("README.md")
+
+          if not readme_path.exists():
+              raise FileNotFoundError("README.md not found")
+
           readme = readme_path.read_text()
 
           start = "<!-- ACTIVITY_START -->"
@@ -123,7 +129,7 @@ jobs:
           print("GitHub activity updated successfully!")
           PY
 
-      - name: Commit changes
+      - name: Commit and Push Changes
         run: |
           set -euo pipefail
 
