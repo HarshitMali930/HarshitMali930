@@ -14,12 +14,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Get Latest Public Push
+      - name: Get latest public push
         env:
-          USERNAME: ${{ github.repository_owner }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
@@ -27,23 +26,20 @@ jobs:
           curl --fail --silent --show-error --location \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $TOKEN" \
-            "https://api.github.com/users/$USERNAME/events/public?per_page=100" \
+            "https://api.github.com/users/HarshitMali930/events/public?per_page=100" \
             -o events.json
 
-      - name: Update GitHub Activity
-        env:
-          USERNAME: ${{ github.repository_owner }}
+      - name: Update activity
         run: |
           set -euo pipefail
 
           python3 <<'PY'
           import json
-          import os
           from pathlib import Path
           from datetime import datetime
           from zoneinfo import ZoneInfo
 
-          USERNAME = os.environ["USERNAME"]
+          USERNAME = "HarshitMali930"
 
           events = json.loads(Path("events.json").read_text())
 
@@ -129,7 +125,7 @@ jobs:
           print("GitHub activity updated successfully!")
           PY
 
-      - name: Commit and Push Changes
+      - name: Commit changes
         run: |
           set -euo pipefail
 
