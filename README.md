@@ -126,12 +126,12 @@ Hands-on projects focused on cloud infrastructure, automation and deployment.
 | | Details |
 |---|---|
 | 🟢 **Activity** | Public Push / Commit |
-| 📅 **Date** | 16 October 2026, 12:03 AM |
-| 📂 **Repository** | [HarshitMali930/final-ecommerce-devops](https://github.com/HarshitMali930/final-ecommerce-devops) |
+| 📅 **Date** | 28 December 2026, 11:27 PM |
+| 📂 **Repository** | [HarshitMali930/HarshitMali930](https://github.com/HarshitMali930/HarshitMali930) |
 | 📝 **Latest Commit** | Latest push |
 
 <p align="center">
-  <a href="https://github.com/HarshitMali930/final-ecommerce-devops/commit/0e1bb01ade5b68e2c440b24c5ab4920447bb4619">
+  <a href="https://github.com/HarshitMali930/HarshitMali930/commit/d3605f564dc9bf3184b8554a8df272c88eac847a">
     <img src="https://img.shields.io/badge/View%20Latest%20Activity-181717?style=for-the-badge&logo=github" />
   </a>
 </p>
